@@ -1,0 +1,586 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>WhatsApp Outreach Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-column workbench. Today's meter on top, tabs (Leads / Messages / Export), leads as scannable cards with the next action on the right. */
+:root{
+  --bg:#F2F4F7;
+  --surface:#FFFFFF;
+  --ink:#16202C;
+  --muted:#5B6776;
+  --line:#DDE2E9;
+  --accent:#2F3FA3;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#E6E9F8;
+  --ok:#1B7F4B;
+  --ok-soft:#DDF3E7;
+  --warn:#A35A00;
+  --warn-soft:#FBEBD3;
+  --bad:#B3321F;
+  --bad-soft:#F9E1DC;
+  --font-body:'Hind',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1620;--surface:#17212E;--ink:#E7ECF3;--muted:#9AA7B8;--line:#2A3647;
+    --accent:#8E9BFF;--accent-ink:#0F1620;--accent-soft:#222B55;
+    --ok:#5BD08F;--ok-soft:#14352A;--warn:#F0B25E;--warn-soft:#3A2A12;--bad:#FF8C78;--bad-soft:#3D1D18;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1620;--surface:#17212E;--ink:#E7ECF3;--muted:#9AA7B8;--line:#2A3647;
+  --accent:#8E9BFF;--accent-ink:#0F1620;--accent-soft:#222B55;
+  --ok:#5BD08F;--ok-soft:#14352A;--warn:#F0B25E;--warn-soft:#3A2A12;--bad:#FF8C78;--bad-soft:#3D1D18;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.sub{color:var(--muted);max-width:46ch;margin-top:2px}
+
+.top{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;width:min(100%,280px)}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--muted);font-size:.85rem}
+.meter-top strong{font-family:var(--font-mono);font-size:1.3rem;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent)}
+.bar.full>i{background:var(--warn)}
+.limit{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+.limit input{width:64px;padding:4px 8px;font-family:var(--font-mono)}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.flash{min-height:1.4em;color:var(--muted);font-size:.9rem}
+
+input[type=text],input[type=number],textarea,select{
+  font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;
+}
+textarea{width:100%;resize:vertical;line-height:1.5}
+select{padding:6px 8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+
+.btn{
+  font:inherit;font-weight:600;font-size:.92rem;text-decoration:none;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:7px 14px;border-radius:8px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);
+}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{min-height:30px;padding:3px 10px;font-weight:500;font-size:.85rem}
+.btn.blocked,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+.hint{color:var(--muted);font-size:.88rem}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.9rem}
+.add-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{
+  font:inherit;font-size:.9rem;cursor:pointer;display:inline-flex;gap:8px;align-items:center;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px;
+}
+.chip b{font-family:var(--font-mono);font-weight:500;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.chip[aria-pressed="true"] b{color:var(--accent)}
+.chip.alert b{color:var(--warn)}
+.search{flex:1 1 220px;min-width:0}
+
+.list{display:flex;flex-direction:column;gap:8px}
+.row{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:10px 16px;align-items:center;
+}
+.row.due{border-color:var(--warn)}
+.who{display:grid;gap:2px;min-width:0}
+.who strong{overflow-wrap:anywhere;font-weight:600}
+.phone{font-family:var(--font-mono);font-size:.82rem;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.badge{display:inline-flex;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.mute{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.mid{display:grid;gap:6px;min-width:0}
+.mid input{width:100%}
+.meta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.84rem}
+.pips{display:inline-flex;gap:4px}
+.pip{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
+.pip.on{background:var(--ok);border-color:var(--ok)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:24px 16px;text-align:center;color:var(--muted)}
+
+.tpl-grid{display:grid;gap:12px}
+.tpl-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.tpl-head h3{font-size:1rem}
+.tpl-tools{display:flex;flex-wrap:wrap;gap:8px}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem}
+.preview-label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.mono{font-family:var(--font-mono);font-size:.85rem}
+.foot{color:var(--muted);font-size:.85rem;max-width:70ch}
+
+@media (max-width:720px){
+  .row{grid-template-columns:minmax(0,1fr)}
+  .acts{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:no-preference){
+  .bar>i{transition:width .3s ease}
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>WhatsApp Outreach</h1>
+      <p class="sub">Number save kiye bina message bhejein. Send har baar aap khud dabate hain.</p>
+    </div>
+    <div class="meter">
+      <div class="meter-top"><span>Aaj bheje</span><strong id="todayNum">0 / 25</strong></div>
+      <div class="bar" id="todayBar"><i></i></div>
+      <label class="limit" for="limitIn">Roz ki limit <input id="limitIn" type="number" min="1" max="200" value="25"></label>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-leads" data-tab="leads" aria-selected="true">Leads</button>
+    <button class="tab" role="tab" id="tab-templates" data-tab="templates" aria-selected="false">Messages</button>
+    <button class="tab" role="tab" id="tab-export" data-tab="export" aria-selected="false">Export</button>
+  </nav>
+  <p class="flash" id="flash" role="status" aria-live="polite"></p>
+
+  <section id="view-leads" class="wrap" style="padding:0;gap:14px">
+    <div class="panel">
+      <label for="addText"><strong>Nayi list paste karein</strong></label>
+      <p class="hint">Har line mein: Naam, Number, Observation. Observation optional hai. Google Sheet se copy karke seedha paste bhi chalega. +91, space ya 0 ho toh tool khud theek kar dega.</p>
+      <textarea id="addText" rows="4" placeholder="Rahul, 98xxxxxx10, website mobile par theek se nahi khulti&#10;Mukesh ji, +91 97xxx xxx20"></textarea>
+      <div class="add-actions">
+        <button class="btn primary" id="addBtn" type="button">List add karein</button>
+        <span class="hint" id="addMsg"></span>
+      </div>
+    </div>
+
+    <div id="exNotice" class="notice" hidden>Yeh example rows hain. Apni list add karte hi yeh hat jayengi.</div>
+
+    <div class="filters" id="filters"></div>
+    <div class="filters"><input class="search" id="search" type="text" placeholder="Naam, number ya observation dhoondhein" aria-label="Search"></div>
+
+    <div class="list" id="list"></div>
+    <p class="foot">Yeh tool message khud nahi bhejta. WhatsApp khulta hai aur Send aap dabate hain. Bulk auto-send se number ban ho sakta hai, isliye yahan har message manual hai. Follow-up 1 pehle message ke 2 din baad, Follow-up 2 us ke 5 din baad.</p>
+  </section>
+
+  <section id="view-templates" hidden>
+    <div class="tpl-grid">
+      <p class="hint">{name} lead ka naam ban jata hai (naam ke baad "ji" apne aap sambhal liya jata hai). {observation} us lead ki Observation line se aata hai.</p>
+      <div id="tplList" class="tpl-grid"></div>
+    </div>
+  </section>
+
+  <section id="view-export" hidden>
+    <div class="panel">
+      <strong>CSV backup</strong>
+      <p class="hint">CSV copy karke Google Sheet mein paste karein. Aapka data sirf is browser mein save hota hai, isliye kabhi-kabhi backup le lein.</p>
+      <textarea id="csvOut" rows="10" readonly class="mono" aria-label="CSV"></textarea>
+      <div class="add-actions"><button class="btn primary" id="copyCsv" type="button">CSV copy karein</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY='wa-outreach-v1', DAY=86400000;
+  var DEF_T=[
+    "Namaste {name} ji 🙏\nMaine aapka kaam dekha, aap bahut accha kaam kar rahe hain. Ek baat notice ki: {observation}.\nMain astrologers ke liye websites banata hoon jisme clients khud booking aur online payment kar sakte hain. Example: astrorahulraj.in\nAgar aap chahein toh main ek chhota demo idea bhej doon, bilkul free? Pasand na aaye toh koi baat nahi 🙏",
+    "Namaste {name} ji 🙏 pichla message shayad miss ho gaya hoga. Maine aapke liye ek chhota idea socha hai: booking button, WhatsApp aur online payment ke saath ek simple page. Kya main 2 minute mein dikha doon?",
+    "Namaste {name} ji, main aapko aur disturb nahi karunga. Agar kabhi website ya online booking ki zarurat ho toh yeh message yaad rakhiyega. Aapko bahut shubhkamnayein 🙏"
+  ];
+  var TPL_TITLES=[
+    ['Pehla message','Naye lead ko pehli baar'],
+    ['Follow-up 1','Pehle message ke 2 din baad, agar reply nahi aaya'],
+    ['Follow-up 2','Aakhri message, Follow-up 1 ke 5 din baad']
+  ];
+  var BTN_LABELS=['Pehla message bhejein','Follow-up 1 bhejein','Follow-up 2 (aakhri)'];
+  var STATUS={active:'Chal raha hai',reply:'Reply aaya',interested:'Interested',client:'Client bana',no:'Nahi chahiye'};
+  var FALLBACK_OBS='aapki website par online booking ka option nahi dikha';
+
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function sod(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
+  function daysSince(ts){return Math.round((sod(Date.now())-sod(ts))/DAY);}
+  function rel(ts){var n=daysSince(ts);return n<=0?'aaj':(n===1?'kal':n+' din pehle');}
+
+  function mk(o){
+    return {id:uid(),name:o.name||'',phone:o.phone||'',note:o.note||'',stage:o.stage||0,
+      status:o.status||'active',lastSent:o.lastSent||0,history:o.lastSent?[o.lastSent]:[],ex:!!o.ex};
+  }
+  function base(){return {leads:[],templates:DEF_T.slice(),limit:25};}
+  function seed(){
+    var s=base(),n=Date.now();
+    s.leads=[
+      mk({name:'Pandit Anil Sharma',note:'Instagram par 12k followers, website nahi hai',ex:true}),
+      mk({name:'Jyotishi Meera',note:'website mobile par theek se nahi khulti',ex:true,stage:1,lastSent:n-3*DAY}),
+      mk({name:'Acharya Ravi',note:'booking sirf call par hoti hai',ex:true,stage:2,lastSent:n-6*DAY}),
+      mk({name:'Tarot by Kavya',note:'Instagram link hi booking hai',ex:true,status:'reply',stage:1,lastSent:n-1*DAY})
+    ];
+    return s;
+  }
+  function load(){
+    try{
+      var r=localStorage.getItem(KEY);
+      if(r){
+        var s=JSON.parse(r);
+        if(s&&Array.isArray(s.leads)){
+          var b=base();
+          b.leads=s.leads;
+          if(Array.isArray(s.templates)&&s.templates.length===3){b.templates=s.templates.map(String);}
+          if(typeof s.limit==='number'&&s.limit>=1){b.limit=Math.min(200,Math.floor(s.limit));}
+          return b;
+        }
+      }
+    }catch(e){}
+    return seed();
+  }
+  var state=load();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+  /* phone helpers */
+  function normPhone(raw){
+    var s=String(raw).trim(), d=s.replace(/[^\d]/g,'');
+    if(!d)return null;
+    if(d.length===10&&/^[6-9]/.test(d))return '91'+d;
+    if(d.length===11&&d[0]==='0'&&/^[6-9]/.test(d[1]))return '91'+d.slice(1);
+    if(d.length===12&&d.slice(0,2)==='91'&&/^[6-9]/.test(d[2]))return d;
+    if(s[0]==='+'&&d.length>=11&&d.length<=15)return d;
+    return null;
+  }
+  function fmtPhone(p){
+    if(!p)return 'Example, number nahi';
+    if(p.length===12&&p.slice(0,2)==='91')return '+91 '+p.slice(2,7)+' '+p.slice(7);
+    return '+'+p;
+  }
+  function parseLines(text){
+    var out=[],bad=[];
+    text.split(/\r?\n/).forEach(function(line){
+      line=line.trim(); if(!line)return;
+      var parts=line.split(/\t|,|;|\|/).map(function(s){return s.trim();}).filter(Boolean);
+      var idx=-1,i;
+      for(i=0;i<parts.length;i++){
+        if(/^\+?[\d\s\-()]{9,}$/.test(parts[i])&&parts[i].replace(/\D/g,'').length>=10){idx=i;break;}
+      }
+      var name='',note='',raw='';
+      if(idx>=0){
+        raw=parts[idx];
+        var rest=parts.filter(function(_,k){return k!==idx;});
+        name=rest[0]||''; note=rest.slice(1).join(', ');
+      }else{
+        var m=line.match(/(\+?\d[\d\s\-()]{8,}\d)/);
+        if(!m){bad.push(line);return;}
+        raw=m[1];
+        name=line.replace(m[1],' ').replace(/[,;|\t]/g,' ').replace(/\s+/g,' ').trim();
+      }
+      var p=normPhone(raw);
+      if(!p){bad.push(line);return;}
+      out.push({name:name,phone:p,note:note});
+    });
+    return {out:out,bad:bad};
+  }
+
+  /* message building */
+  function fill(t,l){
+    var nm=(l.name||'').replace(/\s+ji$/i,'').trim()||'Pandit';
+    var ob=(l.note||'').trim().replace(/[.\s]+$/,'')||FALLBACK_OBS;
+    return t.replace(/\{name\}/gi,nm).replace(/\{observation\}/gi,ob);
+  }
+
+  /* lead state */
+  function dueInfo(l){
+    if(l.ex&&l.stage===0)return null;
+    if(l.status!=='active')return null;
+    if(l.stage===1||l.stage===2){
+      var need=l.stage===1?2:5, d=daysSince(l.lastSent);
+      return d>=need?{due:true,days:d}:{due:false,days:d,wait:need-d};
+    }
+    return null;
+  }
+  function cat(l){
+    if(l.status==='client')return 'client';
+    if(l.status==='no')return 'no';
+    if(l.status==='reply'||l.status==='interested')return 'reply';
+    if(l.stage>=3)return 'done';
+    if(l.stage===0)return 'new';
+    var di=dueInfo(l);
+    return di&&di.due?'due':'wait';
+  }
+  var ORDER={due:0,'new':1,wait:2,reply:3,done:4,client:5,no:6};
+  function todayCount(){
+    var s=sod(Date.now()),n=0;
+    state.leads.forEach(function(l){(l.history||[]).forEach(function(t){if(t>=s)n++;});});
+    return n;
+  }
+
+  /* ui state */
+  var filter='all',q='',armed=null,armTimer=null,flashTimer=null;
+  var $=function(id){return document.getElementById(id);};
+
+  function flash(msg){
+    var el=$('flash'); el.textContent=msg;
+    clearTimeout(flashTimer);
+    flashTimer=setTimeout(function(){el.textContent='';},6000);
+  }
+
+  function renderMeter(){
+    var n=todayCount(),lim=state.limit;
+    $('todayNum').textContent=n+' / '+lim;
+    var bar=$('todayBar');
+    bar.className='bar'+(n>=lim?' full':'');
+    bar.firstElementChild.style.width=Math.min(100,Math.round(n/lim*100))+'%';
+  }
+
+  var FILTERS=[['all','Sab'],['new','Naya'],['due','Follow-up due'],['reply','Reply'],['client','Client'],['no','Nahi chahiye']];
+  function renderChips(){
+    var counts={all:state.leads.length,'new':0,due:0,reply:0,client:0,no:0};
+    state.leads.forEach(function(l){var c=cat(l);if(counts[c]!==undefined)counts[c]++;});
+    $('filters').innerHTML=FILTERS.map(function(f){
+      var alert=f[0]==='due'&&counts.due>0?' alert':'';
+      return '<button type="button" class="chip'+alert+'" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+' <b>'+counts[f[0]]+'</b></button>';
+    }).join('');
+  }
+
+  function pips(n){
+    var s='<span class="pips" role="img" aria-label="'+n+' / 3 message bheje" title="Pehla, Follow-up 1, Follow-up 2">';
+    for(var i=0;i<3;i++)s+='<i class="pip'+(i<n?' on':'')+'"></i>';
+    return s+'</span>';
+  }
+
+  function primary(l,blocked){
+    if(l.ex)return '<span class="btn primary" aria-disabled="true">Example</span>';
+    if(l.status==='no')return '<span class="btn" aria-disabled="true">Band</span>';
+    var u='https://wa.me/'+l.phone;
+    if(l.status!=='active')return '<a class="btn" href="'+u+'" target="_blank" rel="noopener noreferrer">Chat kholo</a>';
+    if(l.stage>=3)return '<span class="btn" aria-disabled="true">Teeno bhej diye</span>';
+    var url=u+'?text='+encodeURIComponent(fill(state.templates[l.stage],l));
+    return '<a class="btn primary'+(blocked?' blocked':'')+'" data-act="send" data-id="'+esc(l.id)+'" href="'+url+'" target="_blank" rel="noopener noreferrer"'+(blocked?' aria-disabled="true"':'')+'>'+BTN_LABELS[l.stage]+'</a>';
+  }
+
+  function rowHtml(l,blocked){
+    var c=cat(l),di=dueInfo(l),b='';
+    if(l.ex)b+='<span class="badge mute">Example</span>';
+    if(!l.name)b+='<span class="badge warn">Naam nahi, "Pandit" lagega</span>';
+    if(c==='due')b+='<span class="badge warn">Follow-up due</span>';
+    else if(c==='wait'&&di)b+='<span class="badge mute">Follow-up '+di.wait+' din baad</span>';
+    if(l.status==='reply')b+='<span class="badge ok">Reply aaya</span>';
+    if(l.status==='interested')b+='<span class="badge ok">Interested</span>';
+    if(l.status==='client')b+='<span class="badge ok">Client bana</span>';
+    if(l.status==='no')b+='<span class="badge bad">Nahi chahiye</span>';
+    if(l.status==='active'&&l.stage===0&&!l.ex&&!(l.note||'').trim()&&/\{observation\}/i.test(state.templates[0]))b+='<span class="badge warn">Observation likhein</span>';
+    var sel=Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(l.status===k?' selected':'')+'>'+STATUS[k]+'</option>';}).join('');
+    var meta=pips(l.stage)+'<span>'+(l.stage>0?'Aakhri message '+rel(l.lastSent):'Abhi tak message nahi gaya')+'</span>';
+    var undo=(l.stage>0&&!l.ex)?'<button type="button" class="btn small" data-act="undo" data-id="'+esc(l.id)+'">Undo</button>':'';
+    var del='<button type="button" class="btn small" data-act="del" data-id="'+esc(l.id)+'" aria-label="'+esc(l.name||'Lead')+' hatao">'+(armed===l.id?'Pakka?':'Hatao')+'</button>';
+    return '<div class="row'+(c==='due'?' due':'')+'">'+
+      '<div class="who"><strong>'+esc(l.name||'Naam nahi')+'</strong><span class="phone">'+esc(fmtPhone(l.phone))+'</span><div class="badges">'+b+'</div></div>'+
+      '<div class="mid"><input type="text" data-act="note" data-id="'+esc(l.id)+'" value="'+esc(l.note||'')+'" placeholder="Observation, jaise: website mobile par nahi khulti" aria-label="Observation"><div class="meta">'+meta+'</div></div>'+
+      '<div class="acts">'+primary(l,blocked)+'<select data-act="status" data-id="'+esc(l.id)+'" aria-label="Status">'+sel+'</select>'+undo+del+'</div>'+
+    '</div>';
+  }
+
+  function renderList(){
+    var blocked=todayCount()>=state.limit,ql=q.trim().toLowerCase();
+    var rows=state.leads.map(function(l,i){return {l:l,i:i,c:cat(l)};}).filter(function(r){
+      if(filter!=='all'&&r.c!==filter)return false;
+      if(!ql)return true;
+      return ((r.l.name||'')+' '+r.l.phone+' '+(r.l.note||'')).toLowerCase().indexOf(ql)>=0;
+    }).sort(function(a,b){return ORDER[a.c]-ORDER[b.c]||a.i-b.i;});
+    var el=$('list');
+    if(!rows.length){
+      el.innerHTML='<div class="empty">'+(state.leads.length?'Is filter mein koi lead nahi hai.':'Abhi koi lead nahi hai. Upar list paste karke add karein.')+'</div>';
+    }else{
+      el.innerHTML=rows.map(function(r){return rowHtml(r.l,blocked);}).join('');
+    }
+    $('exNotice').hidden=!state.leads.some(function(l){return l.ex;});
+  }
+
+  function render(){renderMeter();renderChips();renderList();}
+
+  /* templates view */
+  function previewLead(){
+    var real=state.leads.filter(function(l){return !l.ex;})[0]||state.leads[0];
+    return real||{name:'Rahul',note:'website mobile par theek se nahi khulti'};
+  }
+  function buildTemplates(){
+    $('tplList').innerHTML=TPL_TITLES.map(function(t,i){
+      return '<div class="panel">'+
+        '<div class="tpl-head"><h3>'+(i+1)+'. '+t[0]+'</h3><span class="hint">'+t[1]+'</span></div>'+
+        '<textarea id="tpl'+i+'" rows="'+(i===0?7:4)+'" aria-label="'+t[0]+'"></textarea>'+
+        '<div class="tpl-tools">'+
+          '<button type="button" class="btn small" data-ins="{name}" data-for="'+i+'">{name} daalein</button>'+
+          '<button type="button" class="btn small" data-ins="{observation}" data-for="'+i+'">{observation} daalein</button>'+
+          '<button type="button" class="btn small" data-reset="'+i+'">Default wapas</button>'+
+        '</div>'+
+        '<span class="preview-label">Preview</span><div class="preview" id="prev'+i+'"></div>'+
+      '</div>';
+    }).join('');
+    state.templates.forEach(function(t,i){$('tpl'+i).value=t;});
+    updatePreviews();
+  }
+  function updatePreviews(){
+    var pl=previewLead();
+    state.templates.forEach(function(t,i){var p=$('prev'+i);if(p)p.textContent=fill(t,pl);});
+  }
+
+  /* export view */
+  function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  function ymd(ts){if(!ts)return '';var d=new Date(ts),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
+  function buildCsv(){
+    var rows=[['Naam','Number','Observation','Messages bheje','Status','Aakhri message','Follow-up due']];
+    state.leads.filter(function(l){return !l.ex;}).forEach(function(l){
+      rows.push([l.name,l.phone,l.note,l.stage,STATUS[l.status]||l.status,ymd(l.lastSent),cat(l)==='due'?'Haan':'']);
+    });
+    $('csvOut').value=rows.map(function(r){return r.map(csvCell).join(',');}).join('\n');
+  }
+
+  /* events */
+  document.querySelector('.tabs').addEventListener('click',function(e){
+    var b=e.target.closest('[data-tab]'); if(!b)return;
+    var t=b.getAttribute('data-tab');
+    ['leads','templates','export'].forEach(function(k){
+      $('view-'+k).hidden=(k!==t);
+      $('tab-'+k).setAttribute('aria-selected',String(k===t));
+    });
+    if(t==='export')buildCsv();
+    if(t==='templates')updatePreviews();
+  });
+
+  $('limitIn').addEventListener('change',function(){
+    var v=parseInt(this.value,10);
+    if(!(v>=1))v=25;
+    v=Math.min(200,v);
+    state.limit=v; this.value=v; save(); render();
+  });
+
+  $('addBtn').addEventListener('click',function(){
+    var res=parseLines($('addText').value);
+    if(!res.out.length&&!res.bad.length){$('addMsg').textContent='Pehle list paste karein.';return;}
+    var had=state.leads.some(function(l){return l.ex;});
+    var existing={};
+    state.leads.forEach(function(l){if(!l.ex&&l.phone)existing[l.phone]=1;});
+    var added=0,dup=0;
+    var fresh=[];
+    res.out.forEach(function(o){
+      if(existing[o.phone]){dup++;return;}
+      existing[o.phone]=1; fresh.push(mk(o)); added++;
+    });
+    if(added&&had)state.leads=state.leads.filter(function(l){return !l.ex;});
+    state.leads=state.leads.concat(fresh);
+    save();
+    var msg=added+' lead add hui';
+    if(dup)msg+=', '+dup+' pehle se thi';
+    if(res.bad.length)msg+=', '+res.bad.length+' line ka number sahi nahi laga';
+    $('addMsg').textContent=msg+'.';
+    if(added&&!res.bad.length)$('addText').value='';
+    else if(res.bad.length)$('addText').value=res.bad.join('\n');
+    filter='all';
+    render(); updatePreviews();
+  });
+
+  $('filters').addEventListener('click',function(e){
+    var b=e.target.closest('[data-f]'); if(!b)return;
+    filter=b.getAttribute('data-f'); renderChips(); renderList();
+  });
+  $('search').addEventListener('input',function(){q=this.value;renderList();});
+
+  function find(id){for(var i=0;i<state.leads.length;i++)if(state.leads[i].id===id)return state.leads[i];return null;}
+
+  $('list').addEventListener('click',function(e){
+    var el=e.target.closest('[data-act]'); if(!el)return;
+    var act=el.getAttribute('data-act'),l=find(el.getAttribute('data-id'));
+    if(!l)return;
+    if(act==='send'){
+      if(todayCount()>=state.limit){
+        e.preventDefault();
+        flash('Aaj ka limit poora ho gaya. Kal phir bhejein ya upar limit badha dein.');
+        return;
+      }
+      var now=Date.now();
+      l.history=(l.history||[]).concat(now); l.lastSent=now; l.stage=Math.min(3,l.stage+1);
+      save(); setTimeout(render,60);
+    }else if(act==='undo'){
+      l.history=(l.history||[]).slice(0,-1);
+      l.stage=Math.max(0,l.stage-1);
+      l.lastSent=l.history.length?l.history[l.history.length-1]:0;
+      save(); render(); flash('Aakhri message wapas le liya.');
+    }else if(act==='del'){
+      if(armed===l.id){
+        state.leads=state.leads.filter(function(x){return x.id!==l.id;});
+        armed=null; clearTimeout(armTimer); save(); render();
+      }else{
+        armed=l.id; render();
+        clearTimeout(armTimer); armTimer=setTimeout(function(){armed=null;render();},3000);
+      }
+    }
+  });
+  $('list').addEventListener('change',function(e){
+    var el=e.target.closest('[data-act]'); if(!el)return;
+    var act=el.getAttribute('data-act'),l=find(el.getAttribute('data-id'));
+    if(!l)return;
+    if(act==='status'){l.status=el.value;save();render();}
+    else if(act==='note'){l.note=el.value;save();render();}
+  });
+
+  $('tplList').addEventListener('input',function(e){
+    var t=e.target;
+    if(t.tagName==='TEXTAREA'){
+      var i=parseInt(t.id.replace('tpl',''),10);
+      state.templates[i]=t.value; save(); updatePreviews(); renderList();
+    }
+  });
+  $('tplList').addEventListener('click',function(e){
+    var ins=e.target.closest('[data-ins]');
+    if(ins){
+      var ta=$('tpl'+ins.getAttribute('data-for')),v=ins.getAttribute('data-ins');
+      var s=ta.selectionStart==null?ta.value.length:ta.selectionStart,en=ta.selectionEnd==null?s:ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+v+ta.value.slice(en);
+      ta.focus(); ta.selectionStart=ta.selectionEnd=s+v.length;
+      ta.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
+    var rs=e.target.closest('[data-reset]');
+    if(rs){
+      var i=parseInt(rs.getAttribute('data-reset'),10);
+      $('tpl'+i).value=DEF_T[i];
+      state.templates[i]=DEF_T[i]; save(); updatePreviews(); renderList();
+    }
+  });
+
+  $('copyCsv').addEventListener('click',function(){
+    var ta=$('csvOut'),txt=ta.value;
+    function fallback(){ta.focus();ta.select();flash('Text select ho gaya. Ab Copy dabayein.');}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){flash('CSV copy ho gaya.');},fallback);
+    }else{fallback();}
+  });
+
+  /* init */
+  $('limitIn').value=state.limit;
+  buildTemplates();
+  render();
+})();
+</script>
+
+</body></html>
